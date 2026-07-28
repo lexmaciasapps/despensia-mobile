@@ -1,42 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:despensia_mobile/core/theme/app_theme.dart';
+import 'package:despensia_mobile/features/auth/presentation/providers/auth_state_provider.dart';
 import 'package:despensia_mobile/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:despensia_mobile/features/auth/presentation/widgets/submit_button.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Registration screen — create a new account.
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(text: '');
-  final _emailController = TextEditingController(text: '');
-  final _passwordController = TextEditingController(text: '');
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
   String? _errorMessage;
-  bool _isLoading = false;
 
-  void _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _errorMessage = null;
-      _isLoading = true;
-    });
-
-    // TODO (Slice 5): Wire up auth_state_provider.login/register here.
-    // For now, simulate a delay to demonstrate loading/error states.
-    await Future.delayed(const Duration(seconds: 1));
-
-    setState(() => _isLoading = false);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Registration not yet wired — check auth_state_provider')),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: '');
+    _emailController = TextEditingController(text: '');
+    _passwordController = TextEditingController(text: '');
   }
 
   @override
@@ -47,8 +36,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  Future<void> _handleSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _errorMessage = null);
+
+    final authStateNotifier = ref.read(authStateNotifierProvider.notifier);
+    await authStateNotifier.register(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+
+    final asyncValue = ref.read(authStateNotifierProvider);
+
+    if (asyncValue.hasError) {
+      setState(() => _errorMessage = 'Registration failed: ${asyncValue.error}');
+      return;
+    }
+
+    if (!mounted) return;
+
+    // TODO: Navigate to home/dashboard after successful registration.
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Registration simulated — mock auth active')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final asyncValue = ref.watch(authStateNotifierProvider);
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -66,7 +83,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header section.
                 Text(
                   'Join Despensia',
                   style: AppTheme.headlineMedium.copyWith(color: AppTheme.onSurfaceColor),
@@ -75,7 +91,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 32),
 
-                // Name field.
                 AuthTextField(
                   labelText: 'Name',
                   hintText: 'Tu nombre completo',
@@ -89,7 +104,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 16),
 
-                // Email field.
                 AuthTextField(
                   labelText: 'Email',
                   hintText: 'tu@email.com',
@@ -104,10 +118,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 16),
 
-                // Password field.
                 AuthTextField(
                   labelText: 'Password',
-                  hintText: 'Mínimo 6 caracteres',
+                  hintText: 'Mínimo 8 caracteres',
                   prefixIcon: Icons.lock_outline,
                   obscureText: true,
                   controller: _passwordController,
@@ -120,18 +133,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 24),
 
-                // Error message display (for network/auth errors).
+                // Error message display.
                 if (_errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Color.fromARGB((256 * 0.1).round(), 0xE5, 0x39, 0x35), // errorColor at ~10% opacity
+                      color: Color.fromARGB((256 * 0.1).round(), 0xE5, 0x39, 0x35),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.errorColor, width: 1),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.error_outline, color: AppTheme.errorColor, size: 20.0),
+                        Icon(Icons.error_outline, size: 20.0, color: AppTheme.errorColor),
                         const SizedBox(width: 8.0),
                         Expanded(
                           child: Text(
@@ -145,16 +158,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // Submit button.
                 SubmitButton(
                   text: 'Create Account',
-                  isLoading: _isLoading,
+                  isLoading: asyncValue.isLoading,
                   onPressed: _handleSubmit,
                 ),
 
                 const Spacer(),
 
-                // Bottom link to login.
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Text('Already have an account? Sign In'),

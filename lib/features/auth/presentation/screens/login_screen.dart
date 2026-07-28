@@ -1,40 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:despensia_mobile/core/theme/app_theme.dart';
+import 'package:despensia_mobile/features/auth/presentation/providers/auth_state_provider.dart';
 import 'package:despensia_mobile/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:despensia_mobile/features/auth/presentation/widgets/submit_button.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Login screen — entry point for the app.
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: '');
-  final _passwordController = TextEditingController(text: '');
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
   String? _errorMessage;
-  bool _isLoading = false;
 
-  void _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _errorMessage = null;
-      _isLoading = true;
-    });
-
-    // TODO (Slice 5): Wire up auth_state_provider.login here.
-    await Future.delayed(const Duration(seconds: 1));
-
-    setState(() => _isLoading = false);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Login not yet wired — check auth_state_provider')),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: '');
+    _passwordController = TextEditingController(text: '');
   }
 
   @override
@@ -44,8 +33,39 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _handleSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _errorMessage = null;
+    });
+
+    final authStateNotifier = ref.read(authStateNotifierProvider.notifier);
+    await authStateNotifier.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+
+    // Check the new state after login attempt.
+    final asyncValue = ref.read(authStateNotifierProvider);
+
+    if (asyncValue.hasError) {
+      setState(() => _errorMessage = 'Login failed: ${asyncValue.error}');
+      return;
+    }
+
+    if (!mounted) return;
+
+    // TODO: Navigate to home/dashboard after successful login.
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Login simulated — mock auth active')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final asyncValue = ref.watch(authStateNotifierProvider);
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
@@ -74,12 +94,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                // Error message display (for network/auth errors).
+                // Error message display.
                 if (_errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Color.fromARGB((256 * 0.1).round(), 0xE5, 0x39, 0x35), // errorColor at ~10% opacity
+                      color: Color.fromARGB((256 * 0.1).round(), 0xE5, 0x39, 0x35),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.errorColor, width: 1),
                     ),
@@ -130,10 +150,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 24),
 
-                // Submit button.
+                // Submit button with loading state from auth provider.
                 SubmitButton(
                   text: 'Sign In',
-                  isLoading: _isLoading,
+                  isLoading: asyncValue.isLoading,
                   onPressed: _handleSubmit,
                 ),
 
