@@ -12,15 +12,31 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController(text: '');
+  final _emailController = TextEditingController(text: '');
+  final _passwordController = TextEditingController(text: '');
+  String? _errorMessage;
   bool _isLoading = false;
 
-  void _handleSubmit(BuildContext context) async {
-    setState(() => _isLoading = true);
-    // Navigation and auth state management will be wired in Slice 5.
+  void _handleSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+    });
+
+    // TODO (Slice 5): Wire up auth_state_provider.login/register here.
+    // For now, simulate a delay to demonstrate loading/error states.
+    await Future.delayed(const Duration(seconds: 1));
+
     setState(() => _isLoading = false);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Registration not yet wired — check auth_state_provider')),
+    );
   }
 
   @override
@@ -44,81 +60,107 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header section.
-              Text(
-                'Join Despensia',
-                style: AppTheme.headlineMedium.copyWith(color: AppTheme.onSurfaceColor),
-                textAlign: TextAlign.center,
-              ),
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header section.
+                Text(
+                  'Join Despensia',
+                  style: AppTheme.headlineMedium.copyWith(color: AppTheme.onSurfaceColor),
+                  textAlign: TextAlign.center,
+                ),
 
-              const SizedBox(height: 32),
+                const SizedBox(height: 32),
 
-              // Name field.
-              AuthTextField(
-                labelText: 'Name',
-                hintText: 'Tu nombre completo',
-                prefixIcon: Icons.person_outline,
-                controller: _nameController,
-                validator: (value) {
-                  if (value == null || value.isEmpty) return 'Required';
-                  return null;
-                },
-              ),
+                // Name field.
+                AuthTextField(
+                  labelText: 'Name',
+                  hintText: 'Tu nombre completo',
+                  prefixIcon: Icons.person_outline,
+                  controller: _nameController,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) return 'Required';
+                    return null;
+                  },
+                ),
 
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Email field.
-              AuthTextField(
-                labelText: 'Email',
-                hintText: 'tu@email.com',
-                prefixIcon: Icons.email_outlined,
-                controller: _emailController,
-                validator: (value) {
-                  if (value == null || value.isEmpty) return 'Required';
-                  if (!value.contains('@')) return 'Invalid email';
-                  return null;
-                },
-              ),
+                // Email field.
+                AuthTextField(
+                  labelText: 'Email',
+                  hintText: 'tu@email.com',
+                  prefixIcon: Icons.email_outlined,
+                  controller: _emailController,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) return 'Required';
+                    if (!value.contains('@')) return 'Invalid email';
+                    return null;
+                  },
+                ),
 
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Password field.
-              AuthTextField(
-                labelText: 'Password',
-                hintText: 'Mínimo 6 caracteres',
-                prefixIcon: Icons.lock_outline,
-                obscureText: true,
-                controller: _passwordController,
-                validator: (value) {
-                  if (value == null || value.isEmpty) return 'Required';
-                  if (value.length < 6) return 'Min. 6 caracteres';
-                  return null;
-                },
-              ),
+                // Password field.
+                AuthTextField(
+                  labelText: 'Password',
+                  hintText: 'Mínimo 6 caracteres',
+                  prefixIcon: Icons.lock_outline,
+                  obscureText: true,
+                  controller: _passwordController,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) return 'Required';
+                    if (value.length < 8) return 'Min. 8 caracteres';
+                    return null;
+                  },
+                ),
 
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
-              // Submit button.
-              SubmitButton(
-                text: 'Create Account',
-                isLoading: _isLoading,
-                onPressed: () => _handleSubmit(context),
-              ),
+                // Error message display (for network/auth errors).
+                if (_errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Color.fromARGB((256 * 0.1).round(), 0xE5, 0x39, 0x35), // errorColor at ~10% opacity
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.errorColor, width: 1),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.error_outline, color: AppTheme.errorColor, size: 20.0),
+                        const SizedBox(width: 8.0),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: TextStyle(color: AppTheme.errorColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
-              const Spacer(),
+                // Submit button.
+                SubmitButton(
+                  text: 'Create Account',
+                  isLoading: _isLoading,
+                  onPressed: _handleSubmit,
+                ),
 
-              // Bottom link to login.
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: const Text('Already have an account? Sign In'),
-              ),
-            ],
+                const Spacer(),
+
+                // Bottom link to login.
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Already have an account? Sign In'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
