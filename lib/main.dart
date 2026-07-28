@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../src/api/dio_client.dart';
-import '../features/pages/home/home_page.dart';
+import 'package:despensia_mobile/core/theme/app_theme.dart';
+import 'package:despensia_mobile/features/pages/home/home_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
-  runApp(const DespensiaApp());
+  runApp(
+    const ProviderScope(
+      child: DespensiaApp(),
+    ),
+  );
 }
 
 class DespensiaApp extends StatelessWidget {
@@ -12,34 +16,13 @@ class DespensiaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => DioClient()),
-      ],
-      child: MaterialApp(
-        title: 'Despensia',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorSchemeSeed: Colors.green.shade600,
-          brightness: Brightness.light,
-          useMaterial3: true,
-          inputDecorationTheme: InputDecorationTheme(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            filled: true,
-          ),
-        ),
-        darkTheme: ThemeData(
-          colorSchemeSeed: Colors.green.shade400,
-          brightness: Brightness.dark,
-          useMaterial3: true,
-          inputDecorationTheme: InputDecorationTheme(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            filled: true,
-          ),
-        ),
-        themeMode: ThemeMode.system,
-        home: const HomePage(),
-      ),
+    return MaterialApp(
+      title: 'Despensia',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: AppTheme.mode,
+      home: const HomePage(),
     );
   }
 }

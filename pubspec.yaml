@@ -16,8 +16,8 @@ dependencies:
   json_annotation: ^4.8.1
   
   # State management
-  provider: ^6.1.1
-  
+  flutter_riverpod: ^2.5.0
+
   # UI utilities
   intl: ^0.19.0
   flutter_svg: ^2.0.9
@@ -37,6 +37,13 @@ dev_dependencies:
   built_value_generator: ^8.9.0
   json_serializable: ^6.7.1
   build_runner: ^2.4.8
+  
+  # Riverpod code generation (annotations)
+  riverpod_annotation: ^2.6.0
+
+  # Testing
+  mocktail: ^1.0.3
+  faker: ^2.1.0
 
 flutter:
   uses-material-design: true
